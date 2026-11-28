@@ -1,0 +1,123 @@
+// Game state, commands and events. Everything here is plain JSON data: no classes,
+// Maps, Sets or functions, so state can be cloned, hashed, sent and replayed.
+
+import type { Config } from './config.ts';
+import type { Cents, Milli } from './fixed.ts';
+import type { RngState } from './rng.ts';
+
+export type Id = number;
+/** Row-major tile index: y * width + x. */
+export type TileIndex = number;
+
+export const TERRAINS = ['lot', 'forest', 'gold', 'iron', 'center'] as const;
+export type Terrain = (typeof TERRAINS)[number];
+
+export const RESOURCE_TERRAINS = ['forest', 'gold', 'iron'] as const;
+export type ResourceTerrain = (typeof RESOURCE_TERRAINS)[number];
+
+export const GOODS = ['logs', 'lumber', 'ore', 'iron', 'gold'] as const;
+export type Good = (typeof GOODS)[number];
+export type GoodAmounts = Record<Good, Milli>;
+
+export const BUILDING_TYPES = ['lumberCamp', 'sawmill', 'ironMine', 'goldMine', 'stampMill'] as const;
+export type BuildingType = (typeof BUILDING_TYPES)[number];
+
+/** 'public' roads are usable by everyone; a company Id marks a private road. */
+export type RoadOwner = 'public' | Id;
+/** Town lots are leased (land tax every tick); resource tiles are claimed. */
+export type Tenure = 'lease' | 'claim';
+
+export interface Tile {
+  terrain: Terrain;
+  /** Timber or ore remaining, in milli-units. 0 for lots and the center. */
+  amount: Milli;
+  owner: Id | null;
+  tenure: Tenure | null;
+  building: Id | null;
+  road: RoadOwner | null;
+}
+
+export interface GameMap {
+  w: number;
+  h: number;
+  tiles: Tile[];
+}
+
+export type BuildingStatus = 'constructing' | 'active' | 'upgrading';
+
+export interface Building {
+  id: Id;
+  type: BuildingType;
+  owner: Id;
+  tier: number;
+  /** Tiles this building covers, ascending. Length equals tier. */
+  footprint: TileIndex[];
+  status: BuildingStatus;
+  /** Construction progress in basis-point-ticks; done at buildTicks × 10_000. */
+  progressBp: number;
+  /** Tile being added by an in-progress upgrade. */
+  pendingTile: TileIndex | null;
+  /** Filled worker slots (or construction crew while constructing). */
+  workers: number;
+  tools: boolean;
+  /** Output waiting for a road connection. */
+  buffer: GoodAmounts;
+  /** Fractional output not yet delivered as whole units. */
+  carry: GoodAmounts;
+}
+
+export interface Company {
+  id: Id;
+  name: string;
+  cash: Cents;
+  /** Posted wage per worker per tick. */
+  wage: Cents;
+  stock: GoodAmounts;
+  /** Building ids in the order they should receive workers. */
+  priority: Id[];
+  /** Consecutive ticks the company could not pay what it owed. */
+  arrears: number;
+  eliminated: boolean;
+}
+
+export interface WorkerPool {
+  unemployed: number;
+  /** Total workers that have ever arrived; employed + unemployed must equal this. */
+  arrived: number;
+}
+
+export interface GameState {
+  config: Config;
+  tick: number;
+  rng: RngState;
+  map: GameMap;
+  /** Ordered by id. */
+  companies: Company[];
+  buildings: Record<Id, Building>;
+  pool: WorkerPool;
+  nextId: number;
+  winner: Id | null;
+}
+
+export type Command =
+  | { type: 'claimTile'; company: Id; tile: TileIndex }
+  | { type: 'leaseLot'; company: Id; tile: TileIndex }
+  | { type: 'releaseTile'; company: Id; tile: TileIndex }
+  | { type: 'build'; company: Id; building: BuildingType; tile: TileIndex }
+  | { type: 'upgrade'; company: Id; building: Id; tile: TileIndex }
+  | { type: 'buyTools'; company: Id; building: Id }
+  | { type: 'buildRoad'; company: Id; tile: TileIndex }
+  | { type: 'demolish'; company: Id; building: Id }
+  | { type: 'setWage'; company: Id; cents: Cents }
+  | { type: 'setPriority'; company: Id; buildings: Id[] };
+
+export type CommandType = Command['type'];
+
+export type GameEvent =
+  // `reason` becomes a closed union when command validation lands (milestone 3).
+  | { type: 'commandRejected'; tick: number; command: Command; reason: string }
+  | { type: 'buildingStarted'; tick: number; building: Id; company: Id }
+  | { type: 'buildingCompleted'; tick: number; building: Id; company: Id }
+  | { type: 'tileDepleted'; tick: number; tile: TileIndex }
+  | { type: 'companyBankrupt'; tick: number; company: Id }
+  | { type: 'gameWon'; tick: number; company: Id };

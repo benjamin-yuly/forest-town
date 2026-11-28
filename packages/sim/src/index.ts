@@ -1,4 +1,10 @@
 // Public API of the simulation core. See sim-plan.md §2.
-// Milestone 0: placeholder export so the workspace, tests and lint have something to run on.
 
 export const SIM_VERSION = '0.0.0';
+
+export * from './config.ts';
+export * from './fixed.ts';
+export * from './grid.ts';
+export * from './rng.ts';
+export * from './state.ts';
+export * from './types.ts';

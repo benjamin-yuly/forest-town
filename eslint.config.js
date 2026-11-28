@@ -6,7 +6,7 @@ const useRng = 'The sim must be deterministic: use the seeded RNG in packages/si
 const noClock = 'The sim must be deterministic: time comes from state.tick, never the wall clock.';
 
 export default defineConfig(
-  { ignores: ['**/node_modules/**', '**/dist/**', 'coverage/**'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', 'coverage/**', 'archive/**'] },
   js.configs.recommended,
   tseslint.configs.strict,
   {
