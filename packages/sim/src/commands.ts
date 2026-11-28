@@ -4,17 +4,16 @@
 // just game rules. Validation never mutates state. Commands are applied one at a time,
 // and each is validated against the state left by the ones before it, so a claim and a
 // build on the same tile can go in the same tick.
-//
-// Not yet implemented (milestone 4, with construction): releaseTile, upgrade, buyTools,
-// demolish. They are rejected with 'not_implemented'.
 
 import type { BuildCost } from './config.ts';
 import { MILLI, type Cents } from './fixed.ts';
-import { isTileIndex } from './grid.ts';
+import { footprintNeighbors, isTileIndex } from './grid.ts';
+import { rotationOrder, toolsCost, upgradeCost } from './rules.ts';
 import { emptyGoods } from './state.ts';
 import {
   BUILDING_TYPES,
   RESOURCE_TERRAINS,
+  type Building,
   type Command,
   type Company,
   type GameEvent,
@@ -108,11 +107,39 @@ export function validateCommand(state: GameState, cmd: Command): RejectReason | 
       return null;
     }
 
-    case 'releaseTile':
-    case 'upgrade':
-    case 'buyTools':
+    case 'releaseTile': {
+      const tile = tileAt(state, cmd.tile);
+      if (!tile) return 'tile_out_of_bounds';
+      if (tile.owner !== company.id) return 'tile_not_owned';
+      if (tile.building !== null) return 'tile_occupied';
+      return null;
+    }
+
+    case 'upgrade': {
+      const b = ownBuilding(state, company, cmd.building);
+      if (!b) return 'not_your_building';
+      if (b.status !== 'active') return 'building_busy';
+      if (b.tier >= state.config.upgrade.maxTier) return 'max_tier';
+      const tile = tileAt(state, cmd.tile);
+      if (!tile) return 'tile_out_of_bounds';
+      if (tile.owner !== company.id) return 'tile_not_owned';
+      if (tile.building !== null) return 'tile_occupied';
+      if (tile.road !== null) return 'tile_has_road';
+      if (tile.terrain !== state.config.buildings[b.type].placedOn) return 'wrong_terrain';
+      if (!footprintNeighbors(state.map, b.footprint, 4).includes(cmd.tile)) return 'not_adjacent';
+      return affordable(company, upgradeCost(state.config, b.type, b.tier));
+    }
+
+    case 'buyTools': {
+      const b = ownBuilding(state, company, cmd.building);
+      if (!b) return 'not_your_building';
+      if (b.tools) return 'already_has_tools';
+      if (company.stock.iron < toolsCost(state.config, b)) return 'insufficient_iron';
+      return null;
+    }
+
     case 'demolish':
-      return 'not_implemented';
+      return ownBuilding(state, company, cmd.building) ? null : 'not_your_building';
 
     default:
       return 'unknown_command';
@@ -164,6 +191,7 @@ export function applyCommand(state: GameState, cmd: Command, events: GameEvent[]
         progressBp: 0,
         pendingTile: null,
         workers: 0,
+        crew: 0,
         tools: false,
         buffer: emptyGoods(),
         carry: emptyGoods(),
@@ -195,6 +223,49 @@ export function applyCommand(state: GameState, cmd: Command, events: GameEvent[]
       break;
     }
 
+    case 'releaseTile': {
+      const tile = state.map.tiles[cmd.tile] as Tile;
+      tile.owner = null;
+      tile.tenure = null;
+      // A private road cannot outlive the land under it.
+      if (tile.road === company.id) tile.road = null;
+      events.push({ type: 'tileReleased', tick, company: company.id, tile: cmd.tile });
+      break;
+    }
+
+    case 'upgrade': {
+      const b = state.buildings[cmd.building] as Building;
+      pay(company, upgradeCost(state.config, b.type, b.tier));
+      b.status = 'upgrading';
+      b.progressBp = 0;
+      b.pendingTile = cmd.tile;
+      // Reserve the tile now so the site shows on the map while the crew works.
+      (state.map.tiles[cmd.tile] as Tile).building = b.id;
+      events.push({ type: 'upgradeStarted', tick, building: b.id, company: company.id, tile: cmd.tile, toTier: b.tier + 1 });
+      break;
+    }
+
+    case 'buyTools': {
+      const b = state.buildings[cmd.building] as Building;
+      const iron = toolsCost(state.config, b);
+      company.stock.iron -= iron;
+      b.tools = true;
+      events.push({ type: 'toolsBought', tick, building: b.id, company: company.id, iron });
+      break;
+    }
+
+    case 'demolish': {
+      const b = state.buildings[cmd.building] as Building;
+      // Everyone on site goes back to the town pool. Materials and buffered goods are lost.
+      state.pool.unemployed += b.workers + b.crew;
+      const tiles = b.pendingTile === null ? b.footprint : [...b.footprint, b.pendingTile];
+      for (const t of tiles) (state.map.tiles[t] as Tile).building = null;
+      Reflect.deleteProperty(state.buildings, b.id);
+      company.priority = company.priority.filter((id) => id !== b.id);
+      events.push({ type: 'buildingDemolished', tick, building: b.id, company: company.id });
+      break;
+    }
+
     default:
       // Unreachable: validateCommand rejects everything else.
       break;
@@ -209,9 +280,7 @@ export function applyCommand(state: GameState, cmd: Command, events: GameEvent[]
  * Commands naming an unknown company go last (they will be rejected).
  */
 export function orderCommands(state: GameState, commands: readonly Command[]): Command[] {
-  const ids = state.companies.map((c) => c.id);
-  const start = ids.length === 0 ? 0 : state.tick % ids.length;
-  const rotation = [...ids.slice(start), ...ids.slice(0, start)];
+  const rotation = rotationOrder(state);
   const queues = new Map<Id, Command[]>(rotation.map((id) => [id, []]));
   const strays: Command[] = [];
   for (const cmd of commands) {
@@ -240,6 +309,12 @@ export function applyCommands(state: GameState, commands: readonly Command[], ev
 
 function findCompany(state: GameState, id: unknown): Company | undefined {
   return typeof id === 'number' ? state.companies.find((c) => c.id === id) : undefined;
+}
+
+function ownBuilding(state: GameState, company: Company, id: unknown): Building | undefined {
+  if (typeof id !== 'number') return undefined;
+  const b = state.buildings[id];
+  return b?.owner === company.id ? b : undefined;
 }
 
 function tileAt(state: GameState, index: unknown): Tile | undefined {

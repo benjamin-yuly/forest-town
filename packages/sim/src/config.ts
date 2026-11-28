@@ -117,7 +117,12 @@ export interface Config {
     maxBp: Bp;
     maxRoadsCounted: number;
   };
-  workers: { arrivalsPerTick: number; defaultWageCents: Cents };
+  workers: {
+    arrivalsPerTick: number;
+    defaultWageCents: Cents;
+    /** Companies posting a lower wage than this hire nobody. */
+    reservationWageCents: Cents;
+  };
   prices: {
     goldCentsPerUnit: Cents;
     surplusCentsPerUnit: { lumber: Cents; iron: Cents };
@@ -204,7 +209,7 @@ export function defaultConfig(): Config {
       maxBp: 20000,
       maxRoadsCounted: 1,
     },
-    workers: { arrivalsPerTick: 3, defaultWageCents: 200 },
+    workers: { arrivalsPerTick: 3, defaultWageCents: 200, reservationWageCents: 100 },
     prices: { goldCentsPerUnit: 2000, surplusCentsPerUnit: { lumber: 300, iron: 500 } },
     start: { cashCents: 30000, stock: { lumber: units(20), iron: units(6) } },
     bankruptcy: { arrearsTicks: 3 },
@@ -324,6 +329,7 @@ export function validateConfig(c: Config): string[] {
 
   int('workers.arrivalsPerTick', c.workers.arrivalsPerTick);
   int('workers.defaultWageCents', c.workers.defaultWageCents);
+  int('workers.reservationWageCents', c.workers.reservationWageCents);
   int('prices.goldCentsPerUnit', c.prices.goldCentsPerUnit);
   int('prices.surplusCentsPerUnit.lumber', c.prices.surplusCentsPerUnit.lumber);
   int('prices.surplusCentsPerUnit.iron', c.prices.surplusCentsPerUnit.iron);

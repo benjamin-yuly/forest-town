@@ -57,8 +57,10 @@ export interface Building {
   progressBp: number;
   /** Tile being added by an in-progress upgrade. */
   pendingTile: TileIndex | null;
-  /** Filled worker slots (or construction crew while constructing). */
+  /** Filled production slots. 0 while first being constructed. */
   workers: number;
+  /** Construction crew on site while constructing or upgrading (up to the tier-1 slots). */
+  crew: number;
   tools: boolean;
   /** Output waiting for a road connection. */
   buffer: GoodAmounts;
@@ -82,7 +84,7 @@ export interface Company {
 
 export interface WorkerPool {
   unemployed: number;
-  /** Total workers that have ever arrived; employed + unemployed must equal this. */
+  /** Total workers that have ever arrived; unemployed + all workers + all crew must equal this. */
   arrived: number;
 }
 
@@ -117,7 +119,6 @@ export type CommandType = Command['type'];
 export type RejectReason =
   | 'game_over'
   | 'unknown_command'
-  | 'not_implemented'
   | 'unknown_company'
   | 'company_eliminated'
   | 'tile_out_of_bounds'
@@ -136,7 +137,11 @@ export type RejectReason =
   | 'invalid_wage'
   | 'invalid_priority'
   | 'not_your_building'
-  | 'duplicate_building';
+  | 'duplicate_building'
+  | 'building_busy'
+  | 'max_tier'
+  | 'not_adjacent'
+  | 'already_has_tools';
 
 export type GameEvent =
   | { type: 'commandRejected'; tick: number; command: Command; reason: RejectReason }
@@ -147,6 +152,14 @@ export type GameEvent =
   | { type: 'priorityChanged'; tick: number; company: Id; buildings: Id[] }
   | { type: 'buildingStarted'; tick: number; building: Id; company: Id; buildingType: BuildingType; tile: TileIndex }
   | { type: 'buildingCompleted'; tick: number; building: Id; company: Id }
+  | { type: 'upgradeStarted'; tick: number; building: Id; company: Id; tile: TileIndex; toTier: number }
+  | { type: 'buildingUpgraded'; tick: number; building: Id; company: Id; tier: number }
+  | { type: 'toolsBought'; tick: number; building: Id; company: Id; iron: Milli }
+  | { type: 'buildingDemolished'; tick: number; building: Id; company: Id }
+  | { type: 'tileReleased'; tick: number; company: Id; tile: TileIndex }
+  | { type: 'workersHired'; tick: number; company: Id; count: number }
+  | { type: 'workersQuit'; tick: number; company: Id; count: number }
+  | { type: 'payroll'; tick: number; company: Id; wages: Cents; tax: Cents; shortfall: Cents }
   | { type: 'tileDepleted'; tick: number; tile: TileIndex }
   | { type: 'companyBankrupt'; tick: number; company: Id }
   | { type: 'gameWon'; tick: number; company: Id };

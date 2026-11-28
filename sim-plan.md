@@ -221,7 +221,7 @@ each supply chain. That's simple and predictable, but it's a real design choice.
 | 1 ✅ | `types`, `config`, `rng`, `fixed`, `grid`, ASCII fixtures | Unit tests for the RNG, neighbors, and fixture parsing |
 | 2 ✅ | `mapgen` | The same seed gives the same map; terrain counts fall within configured ranges; public roads reach the center |
 | 3 ✅ | `commands` (claim, lease, build, road, wage, priority) | Every validation path is tested |
-| 4 | Construction, hiring, ledger | A build completes in the right number of ticks; an unpaid company goes into arrears |
+| 4 ✅ | Construction, hiring, ledger (plus upgrade, buyTools, demolish, releaseTile and a first `tick()`) | A build completes in the right number of ticks; an unpaid company goes into arrears |
 | 5 | Harvest, processing, adjacency, roads, delivery | Golden scenario through tick 10 |
 | 6 | Sales, regrowth, elimination, `tick` composition | Determinism and invariant tests pass |
 | 7 | Minimal harness CLI | `npm run sim -- --seed 1` prints a per-tick table (cash, stock, workers, tiles left) for a scripted two-company game |

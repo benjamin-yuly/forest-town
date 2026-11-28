@@ -183,6 +183,7 @@ export function fixture(ascii: string, opts: FixtureOptions = {}): GameState {
       progressBp: 0,
       pendingTile: null,
       workers: 0,
+      crew: 0,
       tools: false,
       buffer: emptyGoods(),
       carry: emptyGoods(),

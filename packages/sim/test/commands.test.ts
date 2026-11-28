@@ -223,17 +223,6 @@ describe('general validation', () => {
     expect(reject(s, { type: 'setWage', company: 1, cents: 1 })).toBe('game_over');
   });
 
-  it('marks later-milestone commands as not implemented', () => {
-    const { s } = setup();
-    const pending: Command[] = [
-      { type: 'releaseTile', company: 1, tile: 5 },
-      { type: 'upgrade', company: 1, building: 3, tile: 0 },
-      { type: 'buyTools', company: 1, building: 3 },
-      { type: 'demolish', company: 1, building: 3 },
-    ];
-    for (const cmd of pending) expect(reject(s, cmd)).toBe('not_implemented');
-  });
-
   it('validateCommand and submit never mutate state', () => {
     const { s } = setup();
     const before = JSON.stringify(s);
