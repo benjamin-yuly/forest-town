@@ -194,7 +194,6 @@ export function applyCommand(state: GameState, cmd: Command, events: GameEvent[]
         crew: 0,
         tools: false,
         buffer: emptyGoods(),
-        carry: emptyGoods(),
       };
       tile.building = id;
       company.priority.push(id);

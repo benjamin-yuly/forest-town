@@ -37,6 +37,12 @@ export function mulDiv(a: number, b: number, c: number): number {
   return q;
 }
 
+/** Exact ceil(a * b / c) for non-negative safe integers with c > 0. */
+export function mulDivCeil(a: number, b: number, c: number): number {
+  const q = mulDiv(a, b, c);
+  return q * c === a * b ? q : q + 1;
+}
+
 /** value × bp / 10_000, floored. */
 export function applyBp(value: number, bp: Bp): number {
   return mulDiv(value, bp, BP_ONE);

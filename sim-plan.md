@@ -222,7 +222,7 @@ each supply chain. That's simple and predictable, but it's a real design choice.
 | 2 ✅ | `mapgen` | The same seed gives the same map; terrain counts fall within configured ranges; public roads reach the center |
 | 3 ✅ | `commands` (claim, lease, build, road, wage, priority) | Every validation path is tested |
 | 4 ✅ | Construction, hiring, ledger (plus upgrade, buyTools, demolish, releaseTile and a first `tick()`) | A build completes in the right number of ticks; an unpaid company goes into arrears |
-| 5 | Harvest, processing, adjacency, roads, delivery | Golden scenario through tick 10 |
+| 5 ✅ | Harvest, processing, adjacency, roads, delivery | Golden scenario through tick 10 |
 | 6 | Sales, regrowth, elimination, `tick` composition | Determinism and invariant tests pass |
 | 7 | Minimal harness CLI | `npm run sim -- --seed 1` prints a per-tick table (cash, stock, workers, tiles left) for a scripted two-company game |
 
@@ -230,3 +230,25 @@ each supply chain. That's simple and predictable, but it's a real design choice.
 
 After milestone 7, the next step is real bots and a batch harness: build step 2 in
 GAME_DESIGN.md.
+
+---
+
+## 8. Rules settled while coding
+
+These are defaults chosen during implementation where game.md was silent. Each can be
+changed freely; the test that pins it is named.
+
+| Rule | Where | Test |
+|---|---|---|
+| Leasing a lot has no upfront cost; land tax is charged every tick. | `commands.ts` | commands › leaseLot |
+| You can't build on a road tile, including your own private road. | `commands.ts` | commands › build |
+| A road on a resource tile paves it: the tile can no longer be harvested. | `production.ts` | production › road |
+| Releasing a tile removes your private road on it. | `commands.ts` | lifecycle › releaseTile |
+| Crew hired this tick start work next tick (paid this tick). | `construction.ts` | lifecycle › construction |
+| Hiring fills each building's crew before its production slots. | `hiring.ts` | lifecycle › hiring |
+| Companies below a $1 reservation wage, or in arrears, hire nobody. | `hiring.ts` | lifecycle › hiring |
+| Missing payroll: cash goes to 0 and every worker and crew member quits. | `ledger.ts` | lifecycle › ledger |
+| A building still under first construction gives and gets no adjacency. Upgrading buildings do. | `adjacency.ts` | adjacency |
+| Processors only get input when road-connected; each supply-chain link lags one tick. | `production.ts` | golden |
+| Processors use input rounded up, so fractions never come free. | `production.ts` | production › processing |
+| Two processors of one company split input in its priority order. | `production.ts` | production › processing |

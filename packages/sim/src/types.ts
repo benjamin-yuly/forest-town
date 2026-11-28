@@ -62,10 +62,8 @@ export interface Building {
   /** Construction crew on site while constructing or upgrading (up to the tier-1 slots). */
   crew: number;
   tools: boolean;
-  /** Output waiting for a road connection. */
+  /** Output not yet delivered; it waits here while the building has no road connection. */
   buffer: GoodAmounts;
-  /** Fractional output not yet delivered as whole units. */
-  carry: GoodAmounts;
 }
 
 export interface Company {

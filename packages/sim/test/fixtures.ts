@@ -186,7 +186,6 @@ export function fixture(ascii: string, opts: FixtureOptions = {}): GameState {
       crew: 0,
       tools: false,
       buffer: emptyGoods(),
-      carry: emptyGoods(),
     };
     for (const t of footprint) {
       const tile = tiles[t];

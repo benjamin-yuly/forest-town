@@ -1,9 +1,11 @@
 // The tick pipeline (game.md §2, sim-plan.md §5). Steps not built yet are marked.
 
 import { applyCommands } from './commands.ts';
+import { roadNetwork } from './roads.ts';
 import { runConstruction } from './systems/construction.ts';
 import { runHiring } from './systems/hiring.ts';
 import { runLedger } from './systems/ledger.ts';
+import { runDelivery, runHarvest, runProcessing } from './systems/production.ts';
 import type { Command, GameEvent, GameState } from './types.ts';
 
 export interface TickResult {
@@ -29,9 +31,10 @@ export function tick(input: GameState, commands: readonly Command[]): TickResult
 
   runConstruction(state, events); //          2. construction progress
   runHiring(state, events); //                 3. arrivals and hiring
-  //                                           4. harvest      (milestone 5)
-  //                                           5. processing   (milestone 5)
-  //                                           6. delivery     (milestone 5)
+  const net = roadNetwork(state); //           roads only change during commands
+  runHarvest(state, events, net); //           4. harvest
+  runProcessing(state, events, net); //        5. processing (uses stock from last tick)
+  runDelivery(state, events, net); //          6. delivery
   //                                           7. sales        (milestone 6)
   runLedger(state, events); //                 8. wages and land tax
   //                                           9. regrowth     (milestone 6)
