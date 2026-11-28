@@ -191,6 +191,7 @@ export function fixture(ascii: string, opts: FixtureOptions = {}): GameState {
       const tile = tiles[t];
       if (tile) tile.building = id;
     }
+    companies.find((c) => c.id === group.owner)?.priority.push(id);
   }
 
   return {

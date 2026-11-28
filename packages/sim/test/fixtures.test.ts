@@ -44,6 +44,7 @@ describe('ASCII fixtures', () => {
     expect(s.map.tiles[5]).toMatchObject({ terrain: 'gold', owner: 2, building: 4, tenure: 'claim' });
     expect(s.map.tiles[2]).toMatchObject({ terrain: 'forest', building: 3 });
     expect(s.nextId).toBe(6);
+    expect(s.companies.map((c) => c.priority)).toEqual([[3, 5], [4]]);
   });
 
   it('renders back to the same map', () => {

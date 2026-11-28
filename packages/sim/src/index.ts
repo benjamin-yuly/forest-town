@@ -2,6 +2,7 @@
 
 export const SIM_VERSION = '0.0.0';
 
+export * from './commands.ts';
 export * from './config.ts';
 export * from './fixed.ts';
 export * from './game.ts';

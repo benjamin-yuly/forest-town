@@ -113,10 +113,39 @@ export type Command =
 
 export type CommandType = Command['type'];
 
+/** Why a command was refused. Checked in roughly this order: game, company, tile, command. */
+export type RejectReason =
+  | 'game_over'
+  | 'unknown_command'
+  | 'not_implemented'
+  | 'unknown_company'
+  | 'company_eliminated'
+  | 'tile_out_of_bounds'
+  | 'not_claimable'
+  | 'not_leasable'
+  | 'already_yours'
+  | 'tile_owned'
+  | 'tile_not_owned'
+  | 'tile_has_road'
+  | 'tile_occupied'
+  | 'wrong_terrain'
+  | 'unknown_building_type'
+  | 'insufficient_cash'
+  | 'insufficient_lumber'
+  | 'insufficient_iron'
+  | 'invalid_wage'
+  | 'invalid_priority'
+  | 'not_your_building'
+  | 'duplicate_building';
+
 export type GameEvent =
-  // `reason` becomes a closed union when command validation lands (milestone 3).
-  | { type: 'commandRejected'; tick: number; command: Command; reason: string }
-  | { type: 'buildingStarted'; tick: number; building: Id; company: Id }
+  | { type: 'commandRejected'; tick: number; command: Command; reason: RejectReason }
+  | { type: 'tileClaimed'; tick: number; company: Id; tile: TileIndex; cost: Cents }
+  | { type: 'lotLeased'; tick: number; company: Id; tile: TileIndex }
+  | { type: 'roadBuilt'; tick: number; company: Id; tile: TileIndex }
+  | { type: 'wageChanged'; tick: number; company: Id; cents: Cents }
+  | { type: 'priorityChanged'; tick: number; company: Id; buildings: Id[] }
+  | { type: 'buildingStarted'; tick: number; building: Id; company: Id; buildingType: BuildingType; tile: TileIndex }
   | { type: 'buildingCompleted'; tick: number; building: Id; company: Id }
   | { type: 'tileDepleted'; tick: number; tile: TileIndex }
   | { type: 'companyBankrupt'; tick: number; company: Id }
