@@ -1,0 +1,10 @@
+{
+  "name": "@company-town/sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure, deterministic simulation core. No network, no graphics, no wall clock, no Math.random.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  // Type-check only. Packages export their TypeScript source directly; Node 26 runs it
+  // with native type stripping, and Vitest/Vite handle it in tests and the browser.
+  "compilerOptions": {
+    "target": "ES2024",
+    // No DOM and no Node types: the sim must not reach for browser or Node globals.
+    "lib": ["ES2024"],
+    "types": [],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    // Keep every file runnable by Node's type stripping.
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["packages/*/src", "packages/*/test", "vitest.config.ts"]
+}
