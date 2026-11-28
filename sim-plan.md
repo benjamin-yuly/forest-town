@@ -219,7 +219,7 @@ each supply chain. That's simple and predictable, but it's a real design choice.
 |---|---|---|
 | 0 ✅ | Install Node 26 LTS; `git init`; workspace, strict tsconfig, Vitest, ESLint with banned globals | `npm test` and `npm run lint` pass on an empty sim |
 | 1 ✅ | `types`, `config`, `rng`, `fixed`, `grid`, ASCII fixtures | Unit tests for the RNG, neighbors, and fixture parsing |
-| 2 | `mapgen` | The same seed gives the same map; terrain counts fall within configured ranges; public roads reach the center |
+| 2 ✅ | `mapgen` | The same seed gives the same map; terrain counts fall within configured ranges; public roads reach the center |
 | 3 | `commands` (claim, lease, build, road, wage, priority) | Every validation path is tested |
 | 4 | Construction, hiring, ledger | A build completes in the right number of ticks; an unpaid company goes into arrears |
 | 5 | Harvest, processing, adjacency, roads, delivery | Golden scenario through tick 10 |

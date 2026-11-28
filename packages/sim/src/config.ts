@@ -64,8 +64,35 @@ export interface Flags {
   stampMillHurtsForest: boolean;
 }
 
+export interface IntRange {
+  min: number;
+  max: number;
+}
+
+export interface ClusterSpec {
+  /** How many clusters of this terrain to place. */
+  clusters: IntRange;
+  /** Target tiles per cluster; a cluster can end smaller if it runs out of room. */
+  size: IntRange;
+}
+
+export interface MapgenConfig {
+  /** The town center is a centerSize × centerSize square in the middle of the map. */
+  centerSize: number;
+  /** Tiles within this many steps of the center stay town lots (no resources). */
+  clearRadius: number;
+  /** Length of each of the four public road arms leaving the center. */
+  roadArmLength: number;
+  /** Placed in this order, so the scarcest terrain gets first pick of space. */
+  gold: ClusterSpec;
+  iron: ClusterSpec;
+  forest: ClusterSpec;
+}
+
 export interface Config {
+  match: { minCompanies: number; maxCompanies: number };
   map: { width: number; height: number };
+  mapgen: MapgenConfig;
   terrain: {
     forest: { start: Milli; max: Milli; regrowPerTick: Milli };
     gold: { min: Milli; max: Milli };
@@ -104,7 +131,16 @@ export interface Config {
 
 export function defaultConfig(): Config {
   return {
+    match: { minCompanies: 2, maxCompanies: 5 },
     map: { width: 24, height: 24 },
+    mapgen: {
+      centerSize: 2,
+      clearRadius: 3,
+      roadArmLength: 8,
+      gold: { clusters: { min: 4, max: 6 }, size: { min: 1, max: 3 } },
+      iron: { clusters: { min: 2, max: 3 }, size: { min: 3, max: 6 } },
+      forest: { clusters: { min: 6, max: 9 }, size: { min: 6, max: 14 } },
+    },
     terrain: {
       forest: { start: units(30), max: units(30), regrowPerTick: units(1) },
       gold: { min: units(20), max: units(60) },
@@ -194,8 +230,27 @@ export function validateConfig(c: Config): string[] {
   };
   const isGood = (g: string): boolean => (GOODS as readonly string[]).includes(g);
 
+  int('match.minCompanies', c.match.minCompanies, 1);
+  int('match.maxCompanies', c.match.maxCompanies, 1);
+  if (c.match.minCompanies > c.match.maxCompanies) errors.push('match.minCompanies exceeds maxCompanies');
+
   int('map.width', c.map.width, 1);
   int('map.height', c.map.height, 1);
+
+  const g = c.mapgen;
+  int('mapgen.centerSize', g.centerSize, 1);
+  if (g.centerSize > Math.min(c.map.width, c.map.height)) errors.push('mapgen.centerSize does not fit the map');
+  int('mapgen.clearRadius', g.clearRadius);
+  int('mapgen.roadArmLength', g.roadArmLength);
+  for (const t of ['gold', 'iron', 'forest'] as const) {
+    const spec = g[t];
+    int(`mapgen.${t}.clusters.min`, spec.clusters.min);
+    int(`mapgen.${t}.clusters.max`, spec.clusters.max);
+    int(`mapgen.${t}.size.min`, spec.size.min, 1);
+    int(`mapgen.${t}.size.max`, spec.size.max, 1);
+    if (spec.clusters.min > spec.clusters.max) errors.push(`mapgen.${t}.clusters.min exceeds max`);
+    if (spec.size.min > spec.size.max) errors.push(`mapgen.${t}.size.min exceeds max`);
+  }
 
   const f = c.terrain.forest;
   int('terrain.forest.start', f.start);
